@@ -2,12 +2,13 @@ package com.example.collabnotes.mapper;
 
 import com.example.collabnotes.dto.NoteResponse;
 import com.example.collabnotes.entity.Note;
+import com.example.collabnotes.enums.Permission;
 import org.springframework.stereotype.Component;
 
 @Component
 public class NoteResponseMapper {
 
-    public NoteResponse map(Note note) {
+    public NoteResponse map(Note note, Permission permission, boolean owner) {
 
         if (note == null) {
             return null;
@@ -22,6 +23,12 @@ public class NoteResponseMapper {
                 .createdAt(note.getCreatedAt()
                         .toInstant()
                         .toString())
+                .permission(permission)
+                .owner(owner)
                 .build();
+    }
+
+    public NoteResponse map(Note note) {
+        return map(note, Permission.WRITE, false);
     }
 }

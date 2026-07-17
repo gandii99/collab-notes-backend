@@ -1,9 +1,11 @@
 package com.example.collabnotes.entity;
 
+import com.example.collabnotes.enums.Permission;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 
 @Entity
@@ -16,10 +18,6 @@ import java.util.Date;
 
 public class NoteShare {
 
-    public enum Permission {
-        READ, WRITE
-    }
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -28,11 +26,6 @@ public class NoteShare {
     @Column(nullable = false)
     private Permission permission;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private Date createdAt;
-
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "note_id", nullable = false)
     private Note note;
@@ -40,6 +33,14 @@ public class NoteShare {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
+
+    private LocalDateTime deletedAt;
 
 
 }
