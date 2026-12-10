@@ -11,6 +11,8 @@ import com.example.collabnotes.repository.UserRepository;
 import com.example.collabnotes.security.JwtService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -29,9 +31,10 @@ public class AuthService {
     private final JwtService jwtService;
     private final CreateUserRequestMapper createUserRequestMapper;
     private final UserResponseMapper userResponseMapper;
+    private final Environment environment;
 
     public ResponseEntity<?> login(LoginRequest request, HttpServletResponse response) {
-        
+
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -44,7 +47,7 @@ public class AuthService {
 
         ResponseCookie cookie = ResponseCookie.from("accessToken", token)
                 .httpOnly(true)
-                .secure(false)
+                .secure(!environment.acceptsProfiles(Profiles.of("local")))
                 .path("/")
                 .maxAge(Duration.ofMinutes(15))
                 .sameSite("Lax")
@@ -74,7 +77,7 @@ public class AuthService {
 
         ResponseCookie cookie = ResponseCookie.from("accessToken", token)
                 .httpOnly(true)
-                .secure(false)
+                .secure(!environment.acceptsProfiles(Profiles.of("local")))
                 .path("/")
                 .maxAge(Duration.ofMinutes(15))
                 .sameSite("Lax")

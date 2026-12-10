@@ -36,6 +36,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
                 .addInterceptors(jwtHandshakeInterceptor)
-                .setAllowedOriginPatterns("*");
+                .setAllowedOriginPatterns(
+                        "https://notes.foxlet.pl",
+                        "http://localhost:3000",
+                        "http://127.0.0.1:3000",
+                        "http://192.168.55.12:3000"
+                );
     }
 }

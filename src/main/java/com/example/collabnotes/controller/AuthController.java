@@ -8,6 +8,8 @@ import com.example.collabnotes.service.AuthService;
 import com.example.collabnotes.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,7 @@ public class AuthController {
     private final AuthService authService;
     private final CurrentUserProvider currentUserProvider;
     private final UserService userService;
+    private final Environment environment;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
@@ -36,7 +39,7 @@ public class AuthController {
     public ResponseEntity<?> logout(HttpServletResponse response) {
         ResponseCookie cookie = ResponseCookie.from("accessToken", "")
                 .httpOnly(true)
-                .secure(false)
+                .secure(!environment.acceptsProfiles(Profiles.of("local")))
                 .path("/")
                 .maxAge(0)
                 .build();
