@@ -48,7 +48,7 @@ public class NoteService {
 
         List<NoteResponse> ownNotes = noteRepository.findAllByCreatedBy_Id(userId)
                 .stream()
-                .map(note -> noteResponseMapper.map(note, Permission.WRITE, true))
+                .map(note -> noteResponseMapper.map(note, Permission.WRITE, true, List.of()))
                 .toList();
 
         List<NoteResponse> sharedNotes = noteShareService.getSharedNotesForUser()
@@ -56,7 +56,7 @@ public class NoteService {
                 .map(sharedNote -> noteResponseMapper.map(
                         sharedNote.getNote(),
                         sharedNote.getPermission(),
-                        false))
+                        false, List.of()))
                 .toList();
 
 
@@ -66,14 +66,32 @@ public class NoteService {
 
     public NoteResponse getNoteById(Long noteId) {
         Long userId = currentUserProvider.requireUserId();
+        System.out.println("=======================================");
+        System.out.println("=======================================");
+        System.out.println("=======================================");
+        System.out.println("=======================================");
+        System.out.println("=======================================");
 
         Note note = noteRepository.findById(noteId)
                 .orElseThrow(() -> new EntityNotFoundException("Note with id: " + noteId + " not found"));
 
+        List<NoteShare> noteShares = noteShareRepository.findAllByNoteId(noteId);
+        
+        List<NoteResponse.SharedToUsers> sharedToUsers = noteShares.stream()
+                .map(noteShare -> new NoteResponse.SharedToUsers(
+                        noteShare.getUser()
+                                .getId(),
+                        noteShare.getUser()
+                                .getEmail(),
+                        noteShare.getPermission()
+                ))
+                .toList();
+
+
         if (note.getCreatedBy()
                 .getId()
                 .equals(userId)) {
-            return noteResponseMapper.map(note, Permission.WRITE, true);
+            return noteResponseMapper.map(note, Permission.WRITE, true, sharedToUsers);
         } else {
             Optional<NoteShare> resultNote = note.getNoteShares()
                     .stream()
@@ -86,7 +104,7 @@ public class NoteService {
                 throw new AccessDeniedException("User with id: " + userId + " does not have access to note with id: " + noteId);
             } else {
                 return noteResponseMapper.map(note, resultNote.orElseThrow()
-                        .getPermission(), false
+                        .getPermission(), false, sharedToUsers
                 );
             }
 
@@ -103,7 +121,7 @@ public class NoteService {
         Note noteToCreate = createNoteRequestMapper.map(createNoteRequest);
         noteToCreate.setCreatedBy(user);
         Note noteCreated = noteRepository.save(noteToCreate);
-        return noteResponseMapper.map(noteCreated, Permission.WRITE, true);
+        return noteResponseMapper.map(noteCreated, Permission.WRITE, true, List.of());
     }
 
     @Transactional
@@ -148,7 +166,7 @@ public class NoteService {
 
         Note savedNote = noteRepository.save(note);
 
-        return noteResponseMapper.map(savedNote, Permission.WRITE, true);
+        return noteResponseMapper.map(savedNote, Permission.WRITE, true, List.of());
     }
 
     @Transactional
@@ -174,7 +192,7 @@ public class NoteService {
 
         Note savedNote = noteRepository.save(note);
 
-        return noteResponseMapper.map(savedNote, Permission.WRITE, true);
+        return noteResponseMapper.map(savedNote, Permission.WRITE, true, List.of());
     }
 
     @Transactional

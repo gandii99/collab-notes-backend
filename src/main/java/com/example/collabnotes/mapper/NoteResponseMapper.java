@@ -5,10 +5,12 @@ import com.example.collabnotes.entity.Note;
 import com.example.collabnotes.enums.Permission;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class NoteResponseMapper {
 
-    public NoteResponse map(Note note, Permission permission, boolean owner) {
+    public NoteResponse map(Note note, Permission permission, boolean owner, List<NoteResponse.SharedToUsers> sharedToUsers) {
 
         if (note == null) {
             return null;
@@ -25,10 +27,11 @@ public class NoteResponseMapper {
                         .toString())
                 .permission(permission)
                 .owner(owner)
+                .sharedToUsers(sharedToUsers)
                 .build();
     }
 
     public NoteResponse map(Note note) {
-        return map(note, Permission.WRITE, false);
+        return map(note, Permission.WRITE, false, List.of());
     }
 }

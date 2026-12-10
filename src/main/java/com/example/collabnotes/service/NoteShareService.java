@@ -48,18 +48,59 @@ public class NoteShareService {
                         .getId()
                         .equals(currentUserProvider.requireUserId()))
         ) {
-            throw new AccessDeniedException("Access denied");
+            throw new AccessDeniedException("Access denied" );
         }
 
         Optional<User> user = Optional.of(userRepository.findByEmail(email)
                 .orElseThrow(() -> new EntityNotFoundException("User not found with email: " + email)));
 
+        Permission userPermissionToNote = note.getNoteShares()
+                .stream()
+                .filter(ns -> ns.getUser()
+                        .getId()
+                        .equals(user.get()
+                                .getId()))
+                .map(NoteShare::getPermission)
+                .findFirst()
+                .orElse(null);
+        System.out.println("User permission to note: " + userPermissionToNote);
 
-        NoteShare noteShare = new NoteShare();
-        noteShare.setNote(note);
-        noteShare.setUser(user.get());
-        noteShare.setPermission(permission);
-        noteShareRepository.save(noteShare);
+        if (userPermissionToNote != null) {
+
+            if (userPermissionToNote == permission) {
+                throw new IllegalArgumentException("Note is already shared with this user with the same permission" );
+            } else {
+                NoteShare noteShare = noteShareRepository.findByNote_IdAndUser_Id(noteId, user.get()
+                                .getId())
+                        .orElseThrow(() -> new EntityNotFoundException("Note share not found for noteId: " + noteId + " and userId: " + user.get()
+                                .getId()));
+                noteShare.setPermission(permission);
+                noteShareRepository.save(noteShare);
+            }
+            
+        } else {
+            NoteShare noteShare = new NoteShare();
+            noteShare.setNote(note);
+            noteShare.setUser(user.get());
+            noteShare.setPermission(permission);
+            noteShareRepository.save(noteShare);
+        }
+
+
+    }
+
+    public void deleteNoteShare(Long noteId, Long userId) {
+        NoteShare noteShare = noteShareRepository.findByNote_IdAndUser_Id(noteId, userId)
+                .orElseThrow(() -> new EntityNotFoundException("Note share not found for noteId: " + noteId + " and userId: " + userId));
+
+        if (!noteShare.getNote()
+                .getCreatedBy()
+                .getId()
+                .equals(currentUserProvider.requireUserId())) {
+            throw new AccessDeniedException("Access denied" );
+        }
+
+        noteShareRepository.delete(noteShare);
     }
 
 }

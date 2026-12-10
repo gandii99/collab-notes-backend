@@ -19,6 +19,8 @@ public interface NoteShareRepository extends JpaRepository<NoteShare, Long> {
 
     List<NoteShare> findAllByUser_Id(Long userId);
 
+    List<NoteShare> findAllByNoteId(Long noteId);
+
     Optional<NoteShare> findByNote_IdAndUser_Id(Long noteId, Long userId);
 
     @Query("SELECT ns FROM NoteShare ns WHERE ns.note.id = :noteId AND ns.user.id = :userId AND ns.deletedAt IS NULL")

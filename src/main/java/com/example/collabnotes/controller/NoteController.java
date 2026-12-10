@@ -30,9 +30,13 @@ public class NoteController {
         noteShareService.shareNote(noteId, noteShareRequest);
     }
 
+    @DeleteMapping("/{noteId}/delete-share/{userId}")
+    public void deleteNoteShare(@PathVariable Long noteId, @PathVariable Long userId) {
+        noteShareService.deleteNoteShare(noteId, userId);
+    }
+
     @GetMapping("/{noteId}")
     public NoteResponse getNoteById(@PathVariable Long noteId) {
-
         return noteService.getNoteById(noteId);
     }
 
