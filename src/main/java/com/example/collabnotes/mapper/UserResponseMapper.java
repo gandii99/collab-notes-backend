@@ -1,7 +1,6 @@
 package com.example.collabnotes.mapper;
 
 import com.example.collabnotes.dto.UserResponse;
-import com.example.collabnotes.entity.Note;
 import com.example.collabnotes.entity.User;
 import org.springframework.stereotype.Component;
 
