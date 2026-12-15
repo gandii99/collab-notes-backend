@@ -16,6 +16,8 @@ public class NoteResponse {
     private String createdAt;
     private Permission permission;
     private boolean owner;
+    private boolean favorite;
+    private List<UserTagResponse> tags;
 
     private List<SharedToUsers> sharedToUsers;
 
@@ -25,4 +27,5 @@ public class NoteResponse {
             Permission permission
     ) {
     }
+
 }

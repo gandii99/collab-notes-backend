@@ -20,12 +20,18 @@ public class UserTagController {
     }
 
     @PostMapping
-    public UserTagResponse createUserTag(@RequestBody CreateUserTagRequest createUserTagRequest) {
-        return userTagService.createUserTag(createUserTagRequest);
+    public UserTagResponse createUserTag(@RequestBody CreateUserTagRequest request) {
+        return userTagService.createUserTag(request);
     }
 
-    @DeleteMapping("/{UserTagId}/delete-share/{userId}")
-    public void deleteUserTagShare(@PathVariable Long userTagId, @PathVariable Long userId) {
-        userTagService.deleteUserTagShare(userTagId);
+    @PatchMapping("/{tagId}")
+    public UserTagResponse updateUserTag(@PathVariable Long tagId, @RequestBody CreateUserTagRequest request) {
+        return userTagService.updateUserTag(tagId, request);
+    }
+
+
+    @DeleteMapping("/{tagId}/delete")
+    public void deleteUserTag(@PathVariable Long tagId) {
+        userTagService.deleteUserTag(tagId);
     }
 }

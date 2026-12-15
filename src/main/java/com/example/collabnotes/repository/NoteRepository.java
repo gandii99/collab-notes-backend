@@ -12,8 +12,6 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
     Optional<Note> findByIdAndCreatedBy_Id(Long id, Long createdById);
 
-
     long deleteByIdAndCreatedBy_Id(Long noteId, Long userId);
 
-    Optional<Note> findByIdAndUserId(Long noteId, Long createdById);
 }

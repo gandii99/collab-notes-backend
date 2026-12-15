@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "user_note_tags")
+@Table(name = "user_note_tags",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"note_id", "tag_id"})
+        })
 @Getter
 @Setter
 @NoArgsConstructor

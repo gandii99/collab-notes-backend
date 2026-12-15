@@ -3,15 +3,13 @@ package com.example.collabnotes.service;
 import com.example.collabnotes.dto.CreateNoteRequest;
 import com.example.collabnotes.dto.NoteResponse;
 import com.example.collabnotes.dto.UpdateNoteRequest;
-import com.example.collabnotes.entity.Note;
-import com.example.collabnotes.entity.NoteShare;
-import com.example.collabnotes.entity.User;
+import com.example.collabnotes.dto.UserTagResponse;
+import com.example.collabnotes.entity.*;
 import com.example.collabnotes.enums.Permission;
 import com.example.collabnotes.mapper.CreateNoteRequestMapper;
 import com.example.collabnotes.mapper.NoteResponseMapper;
-import com.example.collabnotes.repository.NoteRepository;
-import com.example.collabnotes.repository.NoteShareRepository;
-import com.example.collabnotes.repository.UserRepository;
+import com.example.collabnotes.mapper.UserTagResponseMapper;
+import com.example.collabnotes.repository.*;
 import com.example.collabnotes.security.CurrentUserProvider;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -36,10 +34,42 @@ public class NoteService {
     private final CurrentUserProvider currentUserProvider;
     private final NoteShareService noteShareService;
     private final NoteShareRepository noteShareRepository;
+    private final UserNoteTagRepository userNoteTagRepository;
+    private final UserTagRepository userTagRepository;
+    private final UserFavoriteNoteRepository userFavoriteNoteRepository;
+    private final UserTagResponseMapper userTagResponseMapper;
 
 
     private boolean verifyUserIsNoteOwner(Long noteId, Long userId) {
         return (noteRepository.findByIdAndCreatedBy_Id(noteId, userId)).isPresent();
+    }
+
+    private NoteResponse mapNoteForUser(
+            Note note,
+            Permission permission,
+            boolean owner,
+            List<NoteResponse.SharedToUsers> sharedToUsers,
+            Long userId
+    ) {
+        boolean favorite = userFavoriteNoteRepository
+                .findByNoteIdAndUserId(note.getId(), userId)
+                .isPresent();
+
+        List<UserTagResponse> tags = userNoteTagRepository
+                .findAllByNote_IdAndTag_UserId(note.getId(), userId)
+                .stream()
+                .map(UserNoteTag::getTag)
+                .map(userTagResponseMapper::map)
+                .toList();
+
+        return noteResponseMapper.map(
+                note,
+                permission,
+                owner,
+                sharedToUsers,
+                favorite,
+                tags
+        );
     }
 
     public List<NoteResponse> getAllNotes() {
@@ -48,15 +78,18 @@ public class NoteService {
 
         List<NoteResponse> ownNotes = noteRepository.findAllByCreatedBy_Id(userId)
                 .stream()
-                .map(note -> noteResponseMapper.map(note, Permission.WRITE, true, List.of()))
+                .map(note -> mapNoteForUser(note, Permission.WRITE, true, List.of(), userId))
                 .toList();
+
 
         List<NoteResponse> sharedNotes = noteShareService.getSharedNotesForUser()
                 .stream()
-                .map(sharedNote -> noteResponseMapper.map(
+                .map(sharedNote -> mapNoteForUser(
                         sharedNote.getNote(),
                         sharedNote.getPermission(),
-                        false, List.of()))
+                        false,
+                        List.of(),
+                        userId))
                 .toList();
 
 
@@ -66,17 +99,12 @@ public class NoteService {
 
     public NoteResponse getNoteById(Long noteId) {
         Long userId = currentUserProvider.requireUserId();
-        System.out.println("=======================================");
-        System.out.println("=======================================");
-        System.out.println("=======================================");
-        System.out.println("=======================================");
-        System.out.println("=======================================");
 
         Note note = noteRepository.findById(noteId)
                 .orElseThrow(() -> new EntityNotFoundException("Note with id: " + noteId + " not found"));
 
         List<NoteShare> noteShares = noteShareRepository.findAllByNoteId(noteId);
-        
+
         List<NoteResponse.SharedToUsers> sharedToUsers = noteShares.stream()
                 .map(noteShare -> new NoteResponse.SharedToUsers(
                         noteShare.getUser()
@@ -91,7 +119,7 @@ public class NoteService {
         if (note.getCreatedBy()
                 .getId()
                 .equals(userId)) {
-            return noteResponseMapper.map(note, Permission.WRITE, true, sharedToUsers);
+            return mapNoteForUser(note, Permission.WRITE, true, sharedToUsers, userId);
         } else {
             Optional<NoteShare> resultNote = note.getNoteShares()
                     .stream()
@@ -103,8 +131,8 @@ public class NoteService {
             if (resultNote.isEmpty()) {
                 throw new AccessDeniedException("User with id: " + userId + " does not have access to note with id: " + noteId);
             } else {
-                return noteResponseMapper.map(note, resultNote.orElseThrow()
-                        .getPermission(), false, sharedToUsers
+                return mapNoteForUser(note, resultNote.orElseThrow()
+                        .getPermission(), false, sharedToUsers, userId
                 );
             }
 
@@ -121,7 +149,7 @@ public class NoteService {
         Note noteToCreate = createNoteRequestMapper.map(createNoteRequest);
         noteToCreate.setCreatedBy(user);
         Note noteCreated = noteRepository.save(noteToCreate);
-        return noteResponseMapper.map(noteCreated, Permission.WRITE, true, List.of());
+        return noteResponseMapper.map(noteCreated, Permission.WRITE, true, List.of(), false, List.of());
     }
 
     @Transactional
@@ -166,7 +194,7 @@ public class NoteService {
 
         Note savedNote = noteRepository.save(note);
 
-        return noteResponseMapper.map(savedNote, Permission.WRITE, true, List.of());
+        return noteResponseMapper.map(savedNote, Permission.WRITE, true, List.of(), false, List.of());
     }
 
     @Transactional
@@ -192,7 +220,7 @@ public class NoteService {
 
         Note savedNote = noteRepository.save(note);
 
-        return noteResponseMapper.map(savedNote, Permission.WRITE, true, List.of());
+        return noteResponseMapper.map(savedNote, Permission.WRITE, true, List.of(), false, List.of());
     }
 
     @Transactional
@@ -210,5 +238,62 @@ public class NoteService {
     public boolean isNoteOwner(Long noteId, Long userId) {
         return noteRepository.findByIdAndCreatedBy_Id(noteId, userId)
                 .isPresent();
+    }
+
+
+    @Transactional
+    public void toggleUserNoteTag(Long noteId, Long tagId) {
+        Long userId = currentUserProvider.requireUserId();
+
+        Note note = noteRepository.findById(
+                        noteId
+                )
+                .orElseThrow(() -> new EntityNotFoundException("Note not found"));
+
+        UserTag tag = userTagRepository.findByIdAndUserId(
+                        tagId, userId
+                )
+                .orElseThrow(() -> new EntityNotFoundException("Tag not found"));
+
+        userNoteTagRepository.findByNoteIdAndTagId(noteId, tagId)
+                .ifPresentOrElse(
+                        userNoteTagRepository::delete,
+                        () -> {
+                            UserNoteTag userNoteTag = UserNoteTag.builder()
+                                    .id(new UserNoteTagId(noteId, tagId))
+                                    .note(note)
+                                    .tag(tag)
+                                    .build();
+                            userNoteTagRepository.save(userNoteTag);
+                        }
+                );
+
+    }
+
+
+    @Transactional
+    public void toggleFavoriteNote(Long noteId) {
+        Long userId = currentUserProvider.requireUserId();
+
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new EntityNotFoundException("Note not found"));
+
+
+        userFavoriteNoteRepository.findByNoteIdAndUserId(
+                        noteId, userId
+                )
+                .ifPresentOrElse(
+                        userFavoriteNoteRepository::delete,
+                        () -> {
+                            User user = userRepository.getReferenceById(userId);
+                            UserFavoriteNote userFavoriteNote = UserFavoriteNote.builder()
+                                    .id(new UserFavoriteNoteId(userId, noteId))
+                                    .note(note)
+                                    .user(user)
+                                    .build();
+                            userFavoriteNoteRepository.save(userFavoriteNote);
+                        }
+                );
+
     }
 }

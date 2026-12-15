@@ -1,12 +1,10 @@
 package com.example.collabnotes.service;
 
-import com.example.collabnotes.dto.NoteResponse;
 import com.example.collabnotes.dto.NoteShareRequest;
 import com.example.collabnotes.entity.Note;
 import com.example.collabnotes.entity.NoteShare;
 import com.example.collabnotes.entity.User;
 import com.example.collabnotes.enums.Permission;
-import com.example.collabnotes.mapper.NoteResponseMapper;
 import com.example.collabnotes.repository.NoteRepository;
 import com.example.collabnotes.repository.NoteShareRepository;
 import com.example.collabnotes.repository.UserRepository;
@@ -26,7 +24,6 @@ public class NoteShareService {
     private final CurrentUserProvider currentUserProvider;
     private final NoteShareRepository noteShareRepository;
     private final NoteRepository noteRepository;
-    private final NoteResponseMapper noteResponseMapper;
     private final UserRepository userRepository;
 
     public List<NoteShare> getSharedNotesForUser() {
@@ -48,7 +45,7 @@ public class NoteShareService {
                         .getId()
                         .equals(currentUserProvider.requireUserId()))
         ) {
-            throw new AccessDeniedException("Access denied" );
+            throw new AccessDeniedException("Access denied");
         }
 
         Optional<User> user = Optional.of(userRepository.findByEmail(email)
@@ -68,7 +65,7 @@ public class NoteShareService {
         if (userPermissionToNote != null) {
 
             if (userPermissionToNote == permission) {
-                throw new IllegalArgumentException("Note is already shared with this user with the same permission" );
+                throw new IllegalArgumentException("Note is already shared with this user with the same permission");
             } else {
                 NoteShare noteShare = noteShareRepository.findByNote_IdAndUser_Id(noteId, user.get()
                                 .getId())
@@ -77,7 +74,7 @@ public class NoteShareService {
                 noteShare.setPermission(permission);
                 noteShareRepository.save(noteShare);
             }
-            
+
         } else {
             NoteShare noteShare = new NoteShare();
             noteShare.setNote(note);
@@ -97,7 +94,7 @@ public class NoteShareService {
                 .getCreatedBy()
                 .getId()
                 .equals(currentUserProvider.requireUserId())) {
-            throw new AccessDeniedException("Access denied" );
+            throw new AccessDeniedException("Access denied");
         }
 
         noteShareRepository.delete(noteShare);

@@ -10,6 +10,7 @@ import com.example.collabnotes.repository.UserRepository;
 import com.example.collabnotes.repository.UserTagRepository;
 import com.example.collabnotes.security.CurrentUserProvider;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -33,9 +34,31 @@ public class UserTagService {
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
 
         UserTag userTagToCreate = createUserTagRequestMapper.map(createUserTagRequest);
-        userTagToCreate.setUserId(user.getId());
+        userTagToCreate.setUser(user);
         UserTag userTagCreated = userTagRepository.save(userTagToCreate);
         return userTagResponseMapper.map(userTagCreated);
+    }
+
+    @Transactional
+    public UserTagResponse updateUserTag(Long tagId, CreateUserTagRequest request) {
+        Long userId = currentUserProvider.requireUserId();
+
+        UserTag userTag = userTagRepository.findById(tagId)
+                .orElseThrow(() -> new EntityNotFoundException("Tag not found"));
+
+        if (!userTag.getUser()
+                .getId()
+                .equals(userId)) {
+            throw new AccessDeniedException("You cannot edit this tag");
+        }
+
+        userTag.setName(request.getName());
+        userTag.setTextColor(request.getTextColor());
+        userTag.setBackgroundColor(request.getBackgroundColor());
+
+        UserTag updatedTag = userTagRepository.save(userTag);
+
+        return userTagResponseMapper.map(updatedTag);
     }
 
     public List<UserTagResponse> getAllUserTags() {
@@ -48,13 +71,14 @@ public class UserTagService {
                 .toList();
     }
 
-    public void deleteUserTagShare(Long userTagId) {
+    public void deleteUserTag(Long userTagId) {
         Long userId = currentUserProvider.requireUserId();
 
         UserTag userTag = userTagRepository.findById(userTagId)
                 .orElseThrow(() -> new EntityNotFoundException("User tag not found"));
 
-        if (!userTag.getUserId()
+        if (!userTag.getUser()
+                .getId()
                 .equals(userId)) {
             throw new AccessDeniedException("You do not have permission to delete this user tag");
         }

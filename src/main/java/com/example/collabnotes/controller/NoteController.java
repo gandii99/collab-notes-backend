@@ -1,9 +1,6 @@
 package com.example.collabnotes.controller;
 
-import com.example.collabnotes.dto.CreateNoteRequest;
-import com.example.collabnotes.dto.NoteResponse;
-import com.example.collabnotes.dto.NoteShareRequest;
-import com.example.collabnotes.dto.UpdateNoteRequest;
+import com.example.collabnotes.dto.*;
 import com.example.collabnotes.service.NoteService;
 import com.example.collabnotes.service.NoteShareService;
 import jakarta.validation.Valid;
@@ -43,6 +40,16 @@ public class NoteController {
     @PatchMapping("/{noteId}")
     public NoteResponse updateNote(@PathVariable Long noteId, @Valid @RequestBody UpdateNoteRequest updateNoteRequest) {
         return noteService.updateNote(noteId, updateNoteRequest);
+    }
+
+    @PostMapping("/{noteId}/tags/{tagId}")
+    public void toggleUserNoteTag(@PathVariable Long noteId, @PathVariable Long tagId) {
+        noteService.toggleUserNoteTag(noteId, tagId);
+    }
+
+    @PostMapping("/{noteId}/favorite")
+    public void toggleFavoriteNote(@PathVariable Long noteId) {
+        noteService.toggleFavoriteNote(noteId);
     }
 
 
