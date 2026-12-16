@@ -52,10 +52,15 @@ public class NoteServiceTest {
                 .build();
         when(noteRepository.findAllByCreatedBy_Id(userId)).thenReturn(List.of(n1, n2));
 
-        when(noteResponseMapper.map(n1)).thenReturn(NoteResponse.builder()
+        when(noteResponseMapper.map(
+                eq(n1), any(), anyBoolean(), anyList(), anyBoolean(), anyList()
+        )).thenReturn(NoteResponse.builder()
                 .id(1L)
                 .build());
-        when(noteResponseMapper.map(n2)).thenReturn(NoteResponse.builder()
+
+        when(noteResponseMapper.map(
+                eq(n2), any(), anyBoolean(), anyList(), anyBoolean(), anyList()
+        )).thenReturn(NoteResponse.builder()
                 .id(2L)
                 .build());
 
@@ -110,8 +115,9 @@ public class NoteServiceTest {
         NoteResponse response = NoteResponse.builder()
                 .id(123L)
                 .build();
-        when(noteResponseMapper.map(saved)).thenReturn(response);
-
+        when(noteResponseMapper.map(
+                eq(saved), any(), anyBoolean(), anyList(), anyBoolean(), anyList()
+        )).thenReturn(response);
         NoteResponse out = noteService.createNote(req);
 
         assertThat(out.getId()).isEqualTo(123L);
